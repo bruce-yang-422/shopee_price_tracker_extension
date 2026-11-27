@@ -1,12 +1,17 @@
 <script setup>
-import {computed, h, onMounted, onUnmounted, reactive, ref} from 'vue';
+import {computed, defineAsyncComponent, h, onMounted, onUnmounted, reactive, ref} from 'vue';
 import trackingIcon from './icons/tracking.svg';
 import listIcon from './icons/nav-tracking.svg';
 import inspectionIcon from './icons/nav-inspection.svg';
 import settingsIcon from './icons/nav-settings.svg';
-import {NAlert, NButton, NCard, NConfigProvider, NDataTable, NForm, NFormItem, NInput, NModal, NSelect, NSwitch, NTag} from 'naive-ui';
+import {NAlert, NButton, NCard, NConfigProvider, NForm, NFormItem, NInput, NModal, NSelect, NSwitch, NTag} from 'naive-ui';
+const NDataTable = defineAsyncComponent(() => import('naive-ui/es/data-table/index.mjs').then(module => module.NDataTable));
 
 const settings = reactive({url: '', key: '', enabled: false});
+const savedConnection = reactive({url: '', key: ''});
+const connectionChecked = ref(false);
+const dirtyConnection = computed(() => settings.url.trim() !== savedConnection.url || settings.key.trim() !== savedConnection.key);
+const validEndpoint = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
 const ready = ref(false);
 const configured = ref(false);
 const pending = ref('');
@@ -26,7 +31,7 @@ async function updateSchedule() {
 }
 const notice = ref(null);
 const version = chrome.runtime.getManifest().version;
-const canSave = computed(() => ready.value && !!settings.url.trim() && !!settings.key.trim());
+const canSave = computed(() => ready.value && validEndpoint.test(settings.url.trim()) && !!settings.key.trim() && dirtyConnection.value);
 const theme = {common: {primaryColor: '#245cbe', primaryColorHover: '#3471d5', primaryColorPressed: '#194792', borderRadius: '8px'}};
 const section = ref('products');
 const navigation = [
@@ -218,6 +223,7 @@ onMounted(async () => {
   try {
     const saved = await chrome.storage.local.get(['url', 'key', 'enabled', 'report', 'reportAt', 'inspectionCheckpoint']);
     Object.assign(settings, {url: saved.url || '', key: saved.key || '', enabled: !!saved.enabled});
+    Object.assign(savedConnection, {url: settings.url, key: settings.key});
     configured.value = !!(saved.url && saved.key);
     report.value = saved.report || '';
     reportAt.value = saved.reportAt || 0;
@@ -225,7 +231,8 @@ onMounted(async () => {
     ready.value = true;
     chrome.storage.session.get('run').then(result => { inspectionRun.value = result.run || null; }).catch(() => {});
     updateSchedule().catch(() => {});
-    loadProducts();
+    if (configured.value && section.value === 'products') loadProducts();
+    else if (!configured.value) navigate('connection');
   } catch (error) {
     notice.value = {type: 'error', text: '設定讀取失敗：' + error.message};
   }
@@ -247,10 +254,29 @@ async function request(type) {
     if (type === 'configure') {
       configured.value = true;
       listLoaded.value = false;
+      Object.assign(savedConnection, {url: message.url, key: message.key});
+      connectionChecked.value = false;
     }
     if (type === 'configure') notice.value = {type: 'success', text: '設定已儲存'};
   } catch (error) {
     (type === 'run' ? inspectionNotice : notice).value = {type: 'error', text: error.message};
+  } finally {
+    pending.value = '';
+  }
+}
+
+async function testConnection() {
+  if (!configured.value || dirtyConnection.value || pending.value) return;
+  pending.value = 'test';
+  notice.value = null;
+  connectionChecked.value = false;
+  try {
+    const reply = await chrome.runtime.sendMessage({type: 'listTracked'});
+    if (!reply?.ok || !Array.isArray(reply.items)) throw Error(reply?.error || '無法讀取共用追蹤清單');
+    connectionChecked.value = true;
+    notice.value = {type: 'success', text: '已連上共用報表，讀到 ' + reply.items.length + ' 件追蹤商品。'};
+  } catch (error) {
+    notice.value = {type: 'error', text: '連線測試失敗。' + error.message};
   } finally {
     pending.value = '';
   }
@@ -395,8 +421,8 @@ async function toggleInspection(enabled) {
         <div class="layout">
           <NCard v-if="section === 'connection'" title="共用報表連線">
             <template #header-extra>
-              <NTag size="small" :type="configured ? 'success' : 'default'">
-                {{ !ready ? (notice ? '讀取失敗' : '讀取中') : configured ? '設定已儲存' : '尚未設定' }}
+              <NTag size="small" :type="connectionChecked && !dirtyConnection ? 'success' : 'default'">
+                {{ !ready ? (notice ? '讀取失敗' : '讀取中') : connectionChecked && !dirtyConnection ? '連線已驗證' : dirtyConnection ? '尚未儲存' : configured ? '已儲存設定' : '尚未設定' }}
               </NTag>
             </template>
             <NFormItem label="Apps Script 網頁應用程式網址">
@@ -404,7 +430,8 @@ async function toggleInspection(enabled) {
                 <NInput v-model:value="settings.url" :disabled="!ready || !!pending"
                   :input-props="{ 'aria-label': 'Apps Script 網頁應用程式網址', spellcheck: false }"
                   placeholder="https://script.google.com/macros/s/…/exec" />
-                <p class="hint">從「部署 → 管理部署」複製以 /exec 結尾的網址。</p>
+                <p v-if="settings.url.trim() && !validEndpoint.test(settings.url.trim())" class="hint field-error">請貼上以 /exec 結尾的 Apps Script 網頁應用程式網址。</p>
+                <p v-else class="hint">從「部署 → 管理部署」複製以 /exec 結尾的網址。</p>
               </div>
             </NFormItem>
             <NFormItem label="追蹤金鑰">
@@ -419,8 +446,12 @@ async function toggleInspection(enabled) {
         </div>
         <div class="save-bar">
           <NAlert v-if="notice" :type="notice.type" :show-icon="false" role="status">{{ notice.text }}</NAlert>
-          <NButton type="primary" attr-type="submit" :loading="pending === 'configure'"
-            :disabled="!canSave || !!pending">儲存設定</NButton>
+          <div class="connection-actions">
+            <NButton attr-type="button" :loading="pending === 'test'"
+              :disabled="!configured || dirtyConnection || !!pending" @click="testConnection">測試連線</NButton>
+            <NButton type="primary" attr-type="submit" :loading="pending === 'configure'"
+              :disabled="!canSave || !!pending">儲存設定</NButton>
+          </div>
         </div>
       </NForm>
 
