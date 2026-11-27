@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "蝦皮競品價格追蹤",
+  "version": "0.1.32",
+  "icons": {
+    "16": "icons/tracking-16.png",
+    "32": "icons/tracking-32.png",
+    "48": "icons/tracking-48.png",
+    "128": "icons/tracking-128.png"
+  },
+  "action": {
+    "default_title": "蝦皮競品價格追蹤",
+    "default_icon": {"16": "icons/tracking-16.png", "32": "icons/tracking-32.png"}
+  },
+  "minimum_chrome_version": "120",
+  "permissions": ["storage", "alarms"],
+  "host_permissions": ["https://script.google.com/*", "https://script.googleusercontent.com/*"],
+  "background": {"service_worker": "worker.js"},
+  "options_page": "options.html",
+  "content_scripts": [
+    {"matches": ["https://shopee.tw/*"], "js": ["capture.iife.js"], "world": "MAIN", "run_at": "document_start"},
+    {"matches": ["https://shopee.tw/*"], "js": ["page.iife.js"], "run_at": "document_start"}
+  ]
+}

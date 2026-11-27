@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 520" width="1040" height="520" role="img" aria-labelledby="title desc">
+  <title id="title">蝦皮競品追蹤三層架構</title>
+  <desc id="desc">蝦皮商品頁與管理後台透過 Chrome 背景程式呼叫 Apps Script，最後寫入共用 Google Sheet。Chrome 本機儲存保留追蹤與巡檢進度。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto-start-reverse">
+      <path d="M0 0 9 4.5 0 9z" fill="#52637a"/>
+    </marker>
+  </defs>
+  <rect width="1040" height="520" rx="22" fill="#f1f5fa"/>
+  <g font-family="Microsoft JhengHei, Noto Sans CJK TC, sans-serif" fill="#182b45">
+    <text x="34" y="54" font-size="29" font-weight="700">蝦皮競品追蹤</text>
+    <text x="34" y="83" font-size="15" fill="#52637a">從商品頁採集，經 GAS 驗證，寫入共用報表</text>
+    <rect x="30" y="107" width="445" height="360" rx="15" fill="#fff" stroke="#dae4ef"/>
+    <rect x="538" y="107" width="205" height="360" rx="15" fill="#fff" stroke="#dae4ef"/>
+    <rect x="805" y="107" width="205" height="360" rx="15" fill="#fff" stroke="#dae4ef"/>
+    <g font-size="16" font-weight="700">
+      <text x="48" y="139">前端 · Chrome 擴充功能</text>
+      <text x="555" y="139">中端 · Apps Script</text>
+      <text x="822" y="139">後端 · Google Sheet</text>
+    </g>
+    <rect x="48" y="170" width="170" height="84" rx="10" fill="#fff0e8"/>
+    <rect x="48" y="286" width="170" height="76" rx="10" fill="#eaf2ff"/>
+    <rect x="280" y="229" width="174" height="86" rx="10" fill="#eaf2ff"/>
+    <rect x="280" y="372" width="174" height="69" rx="10" fill="#eef1f6"/>
+    <rect x="555" y="229" width="171" height="86" rx="10" fill="#eee9ff"/>
+    <rect x="555" y="372" width="171" height="69" rx="10" fill="#eef1f6"/>
+    <rect x="822" y="202" width="171" height="139" rx="10" fill="#e6f5eb"/>
+    <g text-anchor="middle" font-size="15" font-weight="700">
+      <text x="133" y="201">蝦皮商品頁工具列</text>
+      <text x="133" y="317">外掛管理後台</text>
+      <text x="367" y="262">Chrome 背景程式</text>
+      <text x="367" y="398">Chrome 本機儲存</text>
+      <text x="640" y="262">Sheet.gs /exec</text>
+      <text x="640" y="398">Script Properties</text>
+      <text x="907" y="231">共用 Google Sheet</text>
+    </g>
+    <g text-anchor="middle" font-size="13" fill="#52637a">
+      <text x="133" y="225">採集、加入與跟進</text>
+      <text x="133" y="341">清單、分類、巡檢</text>
+      <text x="367" y="286">同步、排程與續跑</text>
+      <text x="367" y="420">追蹤狀態與巡檢斷點</text>
+      <text x="640" y="286">驗證金鑰、比對與寫入</text>
+      <text x="640" y="420">追蹤金鑰與 Sheet ID</text>
+      <text x="907" y="259">追蹤網址、店家名稱</text>
+      <text x="907" y="281">規格價格、庫存與優惠</text>
+      <text x="907" y="303">分類、品牌、標籤與註解</text>
+      <text x="506" y="253">POST</text>
+      <text x="773" y="253">讀寫</text>
+    </g>
+    <g stroke="#52637a" stroke-width="2" fill="none" marker-end="url(#arrow)">
+      <path d="M224 211H248V250H274"/>
+      <path d="M224 324H248V293H274"/>
+      <path d="M460 270H532"/>
+      <path d="M749 270H799"/>
+      <path d="M367 321V365"/>
+      <path d="M640 321V365"/>
+    </g>
+    <text x="34" y="495" font-size="14" fill="#52637a">店家 shop_id　·　商品 shop_id + item_id　·　規格 shop_id + item_id + model_id</text>
+  </g>
+</svg>
