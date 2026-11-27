@@ -1,4 +1,4 @@
-// GAS 0.1.32 — 24-hour history timestamps with seconds.
+// GAS 0.1.33 — Show how many vouchers lack a fixed discount amount.
 const TRACKING_SHEET_ID = '1Me565hqBE_0Bm8ktNCiWkmRzd7gHV-IAx8sht4gM8Yo';
 // Logical record indices in the order shown on the sheet.
 const TRACKING_ORDER = [0, 1, 8, 2, 6, 3, 7, 4, 9, 5, 10, 11, 12, 13];
@@ -188,10 +188,11 @@ function trackingVoucherLabel_(vouchers) {
     if (!Number.isSafeInteger(discount) || discount <= 0) return [];
     return [{min: Number.isSafeInteger(min) && min >= 0 ? min : null, discount}];
   }).sort((a, b) => (a.min ?? Infinity) - (b.min ?? Infinity) || a.discount - b.discount);
-  if (!offers.length) return '有券，未取得定額折抵';
+  const unavailable = vouchers.length - offers.length;
+  if (!offers.length) return '有 ' + unavailable + ' 張券未取得定額折抵金額';
   const labels = offers.map(({min, discount}) =>
     (min === null ? '門檻未回傳' : '滿 NT$' + min / 100000) + ' 折 NT$' + discount / 100000);
-  if (offers.length < vouchers.length) labels.push('另有未取得部分條件的優惠券');
+  if (unavailable) labels.push('另有 ' + unavailable + ' 張券未取得定額折抵金額');
   return labels.join('；');
 }
 

@@ -356,6 +356,17 @@ let localWrites = Promise.resolve();
 
 // 監聽來自內容腳本與設定頁的執行期訊息
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (message.type === 'openDashboard') {
+    if (sender.frameId !== 0 || !sender.url?.startsWith('https://shopee.tw/')) {
+      respond({ok: false, error: '無法辨識商品頁來源'});
+      return;
+    }
+    chrome.runtime.openOptionsPage().then(
+      () => respond({ok: true}),
+      error => respond({ok: false, error: error.message})
+    );
+    return true;
+  }
   // 快速通道 1：本機優先加入追蹤（不等待共用報表 API）
   if (message.type === 'addLocalTracking') {
     const product = productFromMessage(message, sender);

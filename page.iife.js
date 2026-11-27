@@ -37,7 +37,7 @@
   }
   function createToolbar() {
     panel = document.createElement('div');
-    panel.style.cssText = 'position:fixed;bottom:18px;right:18px;z-index:2147483647;width:min(384px,calc(100vw - 36px))';
+    panel.style.cssText = 'position:fixed;bottom:calc(80px + env(safe-area-inset-bottom, 0px));right:18px;z-index:2147483647;max-width:calc(100vw - 36px)';
     const root = panel.attachShadow({mode: 'open'});
     root.innerHTML = `
       <style>
@@ -49,6 +49,9 @@
         #state{border-radius:5px;background:#ffffff21;padding:2px 6px;font-size:11px;white-space:nowrap}
         #state[data-synced="true"]{color:#b5f4d4;background:#29624e}
         #toggle{background:transparent;border-color:#ffffff38;color:#fff;padding:3px 7px}
+        #body{max-height:calc(100vh - 145px);overflow:auto}
+        #dashboard{display:grid;place-items:center;width:28px;height:28px;padding:0;background:transparent;border-color:#ffffff38;color:#fff}
+        #dashboard:hover{background:#ffffff20}
         .content{padding:13px 14px} p{margin:0;overflow-wrap:anywhere}
         #product{font-size:14px;font-weight:650;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
         #count{color:#51647e;margin-top:4px;font-size:11px;font-variant-numeric:tabular-nums}
@@ -69,7 +72,7 @@
       <section aria-label="蝦皮競品追蹤工具列">
         <header>
           <div class="brand"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 19h18M4 14l5-4 4 2 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="5" r="2" fill="currentColor"/></svg><strong>競品追蹤</strong></div>
-          <div class="header-actions"><span id="state"></span><button id="toggle" type="button" aria-controls="body" aria-expanded="true">收合</button></div>
+          <div class="header-actions"><span id="state"></span><button id="dashboard" type="button" aria-label="開啟競品追蹤後台" title="開啟競品追蹤後台"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4h7v7m0-7-9 9m-1-8H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg></button><button id="toggle" type="button" aria-controls="body" aria-expanded="true">收合</button></div>
         </header>
         <div id="body">
           <div class="content"><p id="product"></p><p id="count"></p>
@@ -87,7 +90,7 @@
         </div>
       </section>`;
     controls = Object.fromEntries(['toggle', 'body', 'product', 'count', 'capture', 'capture-label', 'capture-count', 'capture-unit', 'metrics', 'sale-price', 'stock', 'offer',
-      'state', 'footer', 'track', 'compare', 'retry', 'status']
+      'state', 'footer', 'track', 'compare', 'retry', 'dashboard', 'status']
       .map(id => [id, root.getElementById(id)]));
     controls.toggle.onclick = () => {
       collapsed = !collapsed;
@@ -96,12 +99,23 @@
     controls.track.onclick = () => submit('track');
     controls.compare.onclick = () => submit('compare');
     controls.retry.onclick = checkTracking;
+    controls.dashboard.onclick = async () => {
+      try {
+        const reply = await chrome.runtime.sendMessage({type: 'openDashboard'});
+        if (!reply?.ok) throw Error(reply?.error || '無法開啟後台');
+      } catch (error) {
+        collapsed = false;
+        status = {text: error.message, kind: 'error'};
+        display();
+      }
+    };
     document.body.append(panel);
   }
   function display() {
     if (!document.body) return;
     if (!panel?.isConnected) createToolbar();
     const ids = product();
+    panel.style.width = collapsed ? 'max-content' : 'min(384px, calc(100vw - 36px))';
     const count = latest?.rows.filter(row => row.price !== null).length || 0;
     controls.body.hidden = collapsed;
     controls.toggle.textContent = collapsed ? '展開' : '收合';

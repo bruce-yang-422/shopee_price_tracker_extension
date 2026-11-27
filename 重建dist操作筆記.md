@@ -7,7 +7,7 @@
 ## 1. 切換到專案資料夾
 
 ```powershell
-cd D:\Projects\python_dev\shopee\shopee_order_tracking_extension\競品追蹤
+cd D:\Projects\python_dev\shopee\shopee_price_tracker_extension
 ```
 
 ## 2. 清除舊 `dist/` 並重新建置
